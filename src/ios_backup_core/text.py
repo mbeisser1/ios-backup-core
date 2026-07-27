@@ -179,16 +179,18 @@ def parse_attributed_body(data: bytes) -> tuple[str, str]:
         # bplist00 data that couldn't be parsed shouldn't be raw-decoded (produces garbage)
         return "", "text"
 
-    # 2. TypedStream via pytypedstream
+    # 2. TypedStream via pytypedstream, then balloon fragment fallback
     try:
+        archived = _parse_typedstream_pytypedstream(data)
+        if archived is not None:
+            return archived, "text"
+
+        # Only after a failed structured parse: raw substring scan can false-positive
+        # on real text that merely mentions e.g. "Maps".
         raw = data.decode('utf-8', errors='replace')
         for fragment, msg_type in _BALLOON_TYPE_MAP:
             if fragment in raw:
                 return "", msg_type
-
-        archived = _parse_typedstream_pytypedstream(data)
-        if archived is not None:
-            return archived, "text"
     except Exception:
         pass
 

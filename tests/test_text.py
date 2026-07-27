@@ -53,11 +53,12 @@ class TestParseAttributedBody:
         assert isinstance(text, str)
         assert msg_type == "text"
 
-    def test_location_balloon_detected(self):
-        # Embed a known location fragment to trigger type detection
+    def test_location_balloon_detected_when_structured_parse_fails(self):
+        # Unreadable blob still classifies via fragment scan after parse fails.
         raw = b"streamtypedMaps__kIMLocationShare"
         text, msg_type = parse_attributed_body(raw)
-        assert msg_type in ("location", "text")  # depends on which trigger fires
+        assert text == ""
+        assert msg_type == "location"
 
     def test_bplist_unicode_text(self):
         blob = _make_bplist_attributed_string("Héllo wörld 😀")
@@ -91,6 +92,13 @@ class TestParseAttributedBody:
         blob = self._typedstream_nsstring(b"CFO said yes")
         text, msg_type = parse_attributed_body(blob)
         assert text == "CFO said yes"
+        assert msg_type == "text"
+
+    def test_typedstream_text_with_maps_word_not_misclassified(self):
+        # Fragment scan must not run before structured parse (#6).
+        blob = self._typedstream_nsstring(b"Meet at Maps at 5")
+        text, msg_type = parse_attributed_body(blob)
+        assert text == "Meet at Maps at 5"
         assert msg_type == "text"
 
     def test_typedstream_no_scrape_fallback_when_unreadable(self):
